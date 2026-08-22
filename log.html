@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Worklog</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap');
+
+:root{
+  --paper:#FBF8F1;
+  --paper-deep:#F2EBDD;
+  --paper-soft:#F7F2E8;
+  --ink:#292522;
+  --muted:#8A8174;
+  --line:#DED5C5;
+  --line-dark:#BDB19E;
+  --accent:#A63D2C;
+  --accent-dark:#873021;
+  --accent-soft:#F1DDD7;
+  --shadow:0 18px 50px rgba(49,40,31,.10);
+}
+
+*{box-sizing:border-box;}
+
+html,body{
+  background:
+    radial-gradient(circle at 15% 10%, rgba(166,61,44,.045), transparent 28%),
+    linear-gradient(135deg,#F4EFE5 0%,#EDE5D7 100%);
+  margin:0;
+  min-height:100%;
+  font-family:'Inter',sans-serif;
+  color:var(--ink);
+}
+
+body{
+  padding:24px 16px;
+}
+
+button,input{font:inherit;}
+
+.wrap{
+  max-width:760px;
+  margin:0 auto;
+}
+
+.ledger{
+  background:var(--paper);
+  border:1px solid rgba(117,103,84,.25);
+  border-radius:14px;
+  box-shadow:var(--shadow);
+  padding:34px;
+  position:relative;
+  overflow:hidden;
+}
+
+.ledger::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:.22;
+  background-image:radial-gradient(rgba(41,37,34,.10) .5px,transparent .5px);
+  background-size:8px 8px;
+  mask-image:linear-gradient(to bottom,black,transparent 75%);
+}
+
+.ledger::after{
+  content:"";
+  position:absolute;
+  top:0;left:0;right:0;height:4px;
+  background:linear-gradient(90deg,transparent 0%,var(--accent) 18%,var(--accent) 82%,transparent 100%);
+  opacity:.8;
+}
+
+.header{
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  margin-bottom:24px;
+}
+
+.title{
+  font-family:'Fraunces',serif;
+  font-size:clamp(30px,5vw,40px);
+  font-weight:600;
+  letter-spacing:-.7px;
+  line-height:1;
+  margin:0;
+}
+
+.title .dot{color:var(--accent);}
+
+.subtitle{
+  font-size:12px;
+  color:var(--muted);
+  margin:8px 0 0;
+  font-style:italic;
+  letter-spacing:.1px;
+}
+
+.capture{
+  position:relative;
+  z-index:1;
+  margin:0 0 28px;
+  background:var(--paper-soft);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:10px;
+  box-shadow:0 4px 16px rgba(60,48,35,.045);
+}
+
+.capture-row{
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+
+.capture-date{
+  font-family:'DM Mono',monospace;
+  font-size:10px;
+  font-weight:500;
+  color:var(--accent);
+  background:var(--accent-soft);
+  border:1px solid #E5C3BB;
+  border-radius:7px;
+  padding:11px 10px;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:.18s ease;
+}
+
+.capture-date:hover{
+  background:#EBCFC8;
+  transform:translateY(-1px);
+}
+
+.capture input[type="text"]{
+  flex:1;
+  min-width:0;
+  font-family:'DM Mono',monospace;
+  font-size:13px;
+  background:transparent;
+  border:0;
+  border-radius:7px;
+  padding:11px 8px;
+  color:var(--ink);
+  outline:none;
+}
+
+.capture input[type="text"]::placeholder{color:#AAA193;}
+.capture input[type="text"]:focus{background:rgba(255,255,255,.55);}
+
+.capture button.log-btn{
+  background:var(--accent);
+  color:#FFF9F1;
+  border:0;
+  border-radius:7px;
+  padding:11px 17px;
+  font-weight:600;
+  font-size:12px;
+  cursor:pointer;
+  letter-spacing:.2px;
+  box-shadow:0 4px 10px rgba(166,61,44,.18);
+  transition:.18s ease;
+}
+
+.capture button.log-btn:hover{
+  background:var(--accent-dark);
+  transform:translateY(-1px);
+}
+
+.capture button.log-btn:active{transform:translateY(0);}
+.capture button.log-btn:disabled{opacity:.4;cursor:default;}
+
+.hidden-date-input{
+  position:absolute;
+  opacity:0;
+  pointer-events:none;
+  width:0;height:0;
+}
+
+.nav{
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  margin-bottom:14px;
+}
+
+.nav button{
+  background:var(--paper);
+  border:1px solid var(--line);
+  color:var(--ink);
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  cursor:pointer;
+  font-size:17px;
+  line-height:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transition:.18s ease;
+}
+
+.nav button:hover{
+  background:var(--ink);
+  border-color:var(--ink);
+  color:var(--paper);
+  transform:translateY(-1px);
+}
+
+.nav button:active{transform:scale(.94);}
+
+.month-label{
+  font-family:'Fraunces',serif;
+  font-size:19px;
+  font-weight:600;
+  min-width:150px;
+  text-align:center;
+  letter-spacing:-.2px;
+}
+
+.weekdays{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  margin-bottom:7px;
+  gap:5px;
+}
+
+.weekdays div{
+  text-align:center;
+  font-size:9px;
+  letter-spacing:1.2px;
+  color:var(--muted);
+  text-transform:uppercase;
+  font-weight:600;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:5px;
+}
+
+.cell{
+  aspect-ratio:1;
+  border-radius:9px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  cursor:default;
+  font-size:12px;
+  color:var(--muted);
+  transition:.16s ease;
+}
+
+.cell.empty-slot{visibility:hidden;}
+
+.cell.blank{
+  background:rgba(242,235,221,.58);
+  border:1px solid transparent;
+}
+
+.cell.blank:hover{
+  border-color:var(--line);
+  background:var(--paper-deep);
+}
+
+.cell.future{
+  color:#C9C0B2;
+  background:rgba(247,242,232,.45);
+}
+
+.cell.logged{
+  cursor:pointer;
+  color:var(--paper);
+}
+
+.cell.logged:hover{transform:translateY(-2px);}
+
+.stamp-mark{
+  position:absolute;
+  inset:7%;
+  border-radius:50%;
+  background:var(--accent);
+  transform:rotate(-6deg);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255,249,241,.42),
+    0 3px 7px rgba(166,61,44,.14);
+}
+
+.cell.today{
+  box-shadow:0 0 0 2px var(--accent-soft);
+  background:var(--accent-soft);
+}
+
+.cell.today .stamp-mark{
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255,249,241,.55),
+    0 0 0 2px var(--paper);
+}
+
+.cell .num{
+  position:relative;
+  z-index:1;
+  font-weight:500;
+}
+
+.stat-line{
+  margin-top:12px;
+  font-size:10px;
+  color:var(--muted);
+  text-align:right;
+  letter-spacing:.25px;
+}
+
+.detail{
+  margin-top:26px;
+  border-top:1px solid var(--line);
+  padding-top:20px;
+  min-height:58px;
+  position:relative;
+  z-index:1;
+}
+
+.detail-empty{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  font-size:11px;
+  color:var(--muted);
+  font-style:italic;
+}
+
+.detail-date{
+  font-family:'DM Mono',monospace;
+  font-size:10px;
+  font-weight:500;
+  color:var(--accent);
+  margin-bottom:10px;
+  text-transform:uppercase;
+  letter-spacing:.8px;
+}
+
+.entry{
+  display:flex;
+  gap:12px;
+  align-items:flex-start;
+  padding:10px 0;
+  border-bottom:1px solid var(--paper-deep);
+  font-size:13px;
+  line-height:1.5;
+}
+
+.entry:last-child{border-bottom:0;}
+
+.entry .txt{
+  flex:1;
+  font-family:'DM Mono',monospace;
+  font-size:12px;
+}
+
+.entry .time{
+  color:var(--muted);
+  font-size:10px;
+  white-space:nowrap;
+  padding-top:2px;
+}
+
+.entry .del{
+  background:transparent;
+  border:0;
+  color:#B6AB9C;
+  cursor:pointer;
+  font-size:16px;
+  padding:0 2px;
+  line-height:1;
+  transition:.15s ease;
+}
+
+.entry .del:hover{color:var(--accent);}
+
+.footer-note{
+  margin-top:24px;
+  padding-top:14px;
+  border-top:1px dashed var(--line);
+  font-size:10px;
+  color:var(--muted);
+  text-align:center;
+  letter-spacing:.15px;
+}
+
+@media (max-width:600px){
+  body{padding:10px;}
+  .ledger{padding:24px 18px 18px;border-radius:12px;}
+  .capture-row{flex-wrap:wrap;}
+  .capture-date{order:1;}
+  .capture button.log-btn{order:2;}
+  .capture input[type="text"]{order:3;flex-basis:100%;padding:12px 6px;}
+  .grid{gap:4px;}
+  .cell{border-radius:7px;}
+  .stamp-mark{inset:8%;}
+}
+
+@media (max-width:420px){
+  .ledger{padding:22px 14px 16px;}
+  .title{font-size:29px;}
+  .subtitle{font-size:11px;}
+  .month-label{font-size:17px;min-width:135px;}
+  .nav button{width:29px;height:29px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ledger">
+    <div class="header">
+      <div>
+        <h1 class="title">Worklog<span class="dot">.</span></h1>
+        <p class="subtitle">a record of what happened, not what should</p>
+      </div>
+    </div>
+
+    <div class="capture">
+      <div class="capture-row">
+        <div class="capture-date" id="captureDateLabel" title="Change date">TODAY</div>
+        <input type="date" id="hiddenDateInput" class="hidden-date-input">
+        <input type="text" id="entryInput" placeholder="what did you do…" maxlength="200">
+        <button class="log-btn" id="logBtn">Log it</button>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button id="prevMonth">‹</button>
+      <div class="month-label" id="monthLabel"></div>
+      <button id="nextMonth">›</button>
+    </div>
+
+    <div style="margin-top:14px;">
+      <div class="weekdays">
+        <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="stat-line" id="statLine"></div>
+
+    <div class="detail" id="detail">
+      <div class="detail-empty">tap a stamped day to see what you did</div>
+    </div>
+
+    <div class="footer-note">blank days are just blank. no streaks, no grades.</div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'worklog-entries';
+let entries = {}; // { 'YYYY-MM-DD': [{text, time}] }
+let viewDate = new Date();
+let selectedDate = null;
+let captureDate = todayStr();
+
+function todayStr(){
+  const d = new Date();
+  return fmtDate(d);
+}
+function fmtDate(d){
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function fmtTime(d){
+  return d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+}
+function humanDate(dateStr){
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  return dt.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
+}
+
+function loadEntries(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    entries = raw ? JSON.parse(raw) : {};
+  }catch(e){
+    entries = {};
+  }
+  render();
+}
+
+function saveEntries(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  }catch(e){
+    console.error('Storage error', e);
+  }
+}
+
+function render(){
+  renderCaptureLabel();
+  renderCalendar();
+  renderStats();
+  renderDetail();
+}
+
+function renderCaptureLabel(){
+  const label = document.getElementById('captureDateLabel');
+  if(captureDate === todayStr()){
+    label.textContent = 'TODAY';
+  }else{
+    const [y,m,d] = captureDate.split('-').map(Number);
+    const dt = new Date(y, m-1, d);
+    label.textContent = dt.toLocaleDateString(undefined,{month:'short', day:'numeric'}).toUpperCase();
+  }
+}
+
+function renderCalendar(){
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
+  document.getElementById('monthLabel').textContent =
+    viewDate.toLocaleDateString(undefined,{month:'long', year:'numeric'});
+
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const today = todayStr();
+
+  for(let i=0;i<firstDay;i++){
+    const el = document.createElement('div');
+    el.className = 'cell empty-slot';
+    grid.appendChild(el);
+  }
+
+  for(let day=1; day<=daysInMonth; day++){
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const hasEntries = entries[dateStr] && entries[dateStr].length > 0;
+    const isFuture = dateStr > today;
+    const isToday = dateStr === today;
+
+    const cell = document.createElement('div');
+    cell.className = 'cell ' + (hasEntries ? 'logged' : (isFuture ? 'future' : 'blank'));
+    if(isToday) cell.classList.add('today');
+
+    if(hasEntries){
+      const stamp = document.createElement('div');
+      stamp.className = 'stamp-mark';
+      cell.appendChild(stamp);
+      cell.addEventListener('click', () => {
+        selectedDate = dateStr;
+        renderDetail();
+      });
+    }
+
+    const num = document.createElement('div');
+    num.className = 'num';
+    num.textContent = day;
+    cell.appendChild(num);
+
+    grid.appendChild(cell);
+  }
+}
+
+function renderStats(){
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
+  const prefix = `${year}-${String(month+1).padStart(2,'0')}`;
+  const daysLogged = Object.keys(entries).filter(k => k.startsWith(prefix) && entries[k].length>0).length;
+  document.getElementById('statLine').textContent = `${daysLogged} day${daysLogged===1?'':'s'} logged this month`;
+}
+
+function renderDetail(){
+  const detail = document.getElementById('detail');
+  if(!selectedDate || !entries[selectedDate] || entries[selectedDate].length===0){
+    detail.innerHTML = '<div class="detail-empty">tap a stamped day to see what you did</div>';
+    return;
+  }
+  const list = entries[selectedDate];
+  let html = `<div class="detail-date">${humanDate(selectedDate)}</div>`;
+  list.forEach((item, idx) => {
+    html += `<div class="entry">
+      <div class="txt">${escapeHtml(item.text)}</div>
+      <div class="time">${item.time || ''}</div>
+      <button class="del" data-date="${selectedDate}" data-idx="${idx}">×</button>
+    </div>`;
+  });
+  detail.innerHTML = html;
+
+  detail.querySelectorAll('.del').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      const date = e.target.getAttribute('data-date');
+      const idx = parseInt(e.target.getAttribute('data-idx'));
+      entries[date].splice(idx,1);
+      if(entries[date].length===0) delete entries[date];
+      saveEntries();
+      render();
+    });
+  });
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+async function logEntry(){
+  const input = document.getElementById('entryInput');
+  const text = input.value.trim();
+  if(!text) return;
+
+  const now = new Date();
+  if(!entries[captureDate]) entries[captureDate] = [];
+  entries[captureDate].push({text, time: fmtTime(now)});
+
+  saveEntries();
+  input.value = '';
+  selectedDate = captureDate;
+
+  // jump calendar view to the month of the entry if needed
+  const [y,m] = captureDate.split('-').map(Number);
+  viewDate = new Date(y, m-1, 1);
+
+  render();
+}
+
+document.getElementById('logBtn').addEventListener('click', logEntry);
+document.getElementById('entryInput').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter') logEntry();
+});
+
+document.getElementById('captureDateLabel').addEventListener('click', () => {
+  const hidden = document.getElementById('hiddenDateInput');
+  hidden.value = captureDate;
+  hidden.showPicker ? hidden.showPicker() : hidden.click();
+});
+document.getElementById('hiddenDateInput').addEventListener('change', (e) => {
+  captureDate = e.target.value || todayStr();
+  renderCaptureLabel();
+});
+
+document.getElementById('prevMonth').addEventListener('click', () => {
+  viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth()-1, 1);
+  render();
+});
+document.getElementById('nextMonth').addEventListener('click', () => {
+  viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth()+1, 1);
+  render();
+});
+
+loadEntries();
+</script>
+</body>
+</html>
